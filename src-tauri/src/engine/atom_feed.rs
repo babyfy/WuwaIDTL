@@ -3,7 +3,7 @@ use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 use serde::{Deserialize, Serialize};
 
-// WHITE-LABEL (WuwaIDTL): ganti babyfy dengan owner repo rilis patch.
+// WHITE-LABEL (WuwaIDTL): feed rilis patch milik sendiri.
 pub const ATOM_FEED_URL: &str = "https://github.com/babyfy/WuwaID/releases.atom";
 const MAX_ATOM_FEED_BYTES: u64 = 2 * 1024 * 1024;
 

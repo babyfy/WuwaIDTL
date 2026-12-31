@@ -15,7 +15,7 @@ pub const MEDIA_ASSET_NAMES: [&str; 2] = ["bgm.mp3", "bg-video.mp4"];
 /// Repository paths the launcher will download from. Everything is a plain
 /// git blob served by the raw host: git-lfs refuses objects this large on a
 /// public fork, so the media is committed directly.
-// WHITE-LABEL (WuwaIDTL): path repo aset/manifest milik sendiri (placeholder).
+// WHITE-LABEL (WuwaIDTL): path repo aset/manifest milik sendiri.
 pub const OFFICIAL_ASSET_PATHS: &[&str] = &["/babyfy/WuwaIDTL/"];
 
 pub const ASSETS_URL: &str =

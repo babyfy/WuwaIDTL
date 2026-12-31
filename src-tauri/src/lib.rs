@@ -20,8 +20,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_notification::NotificationExt;
 
-// WHITE-LABEL (WuwaIDTL): ganti babyfy dan nama repo setelah repo rilis dibuat.
-// Repo patch/content sementara memakai nama placeholder `WuwaID`; repo launcher `WuwaIDTL`.
+// WHITE-LABEL (WuwaIDTL): endpoint patch mengarah ke repo rilis patch milik sendiri.
+// Repo patch: `babyfy/WuwaID`; repo launcher: `babyfy/WuwaIDTL`.
 const WUWAID_LATEST_DOWNLOAD_BASE_URL: &str =
     "https://github.com/babyfy/WuwaID/releases/latest/download/";
 const WUWAID_LATEST_CHECKSUMS_URL: &str =

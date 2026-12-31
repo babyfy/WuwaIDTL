@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use crate::engine::downloader::{official_github_client, read_response_body_limited};
 
-// WHITE-LABEL (WuwaIDTL): endpoint rilis launcher sendiri (placeholder).
+// WHITE-LABEL (WuwaIDTL): endpoint rilis launcher sendiri.
 // Catatan: RELEASE_EXECUTABLE_NAME dan nama zip sementara tetap WuwaIDLauncher
 // sampai tahap rebrand binary + penyesuaian release.yml (butuh toolchain Rust).
 pub const GITHUB_API_LATEST_RELEASE: &str =

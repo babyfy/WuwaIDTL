@@ -423,7 +423,7 @@
       Reset cache tampilan
     </button>
 
-    <button class="rp-dropdown__item rp-dropdown__item--trakteer" id="menuDukung" onclick={handleSupport} title="Dukung Kami di Trakteer" type="button">
+    <button class="rp-dropdown__item rp-dropdown__item--support" id="menuDukung" onclick={handleSupport} title="Dukung Kami di GitHub" type="button">
       <svg viewBox="0 0 24 24" width="14" height="14">
         <path fill="currentColor" d="M7 3h8.5a4.5 4.5 0 0 1 .5 8.97V13a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Zm9 2.1v4.8A2.5 2.5 0 0 0 16 5.1ZM7.1 8.2c-1.1 0-1.9.83-1.9 1.88 0 2.18 3.52 4.1 3.8 4.1s3.8-1.92 3.8-4.1c0-1.05-.8-1.88-1.9-1.88-.74 0-1.45.43-1.9 1.08-.45-.65-1.16-1.08-1.9-1.08ZM5 20h12v2H5v-2Z" />
       </svg>

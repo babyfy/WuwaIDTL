@@ -867,10 +867,10 @@
     background: rgb(var(--red-soft-rgb) / 0.15) !important;
     border-left-color: var(--red) !important;
 }
-.rp-dropdown__item--trakteer {
+.rp-dropdown__item--support {
     color: rgb(var(--pink-rgb)) !important;
 }
-.rp-dropdown__item--trakteer:hover {
+.rp-dropdown__item--support:hover {
     background: rgb(var(--pink-rgb) / 0.08) !important;
     border-left-color: rgb(var(--pink-rgb)) !important;
 }
