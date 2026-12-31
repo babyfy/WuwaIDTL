@@ -178,6 +178,22 @@
     showUninstallConfirm = false;
   }
 
+  // The confirm dialog is keyboard-operable: Escape closes it and focus moves
+  // into the dialog instead of behind the scrim.
+  let uninstallConfirmElement: HTMLElement | undefined = $state();
+
+  $effect(() => {
+    if (!showUninstallConfirm) return;
+    queueMicrotask(() => {
+      if (showUninstallConfirm) uninstallConfirmElement?.focus();
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handleCancelUninstall();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   async function handlePrimaryAction() {
     if (!isTauriRuntime()) return;
     if (appState.gameRunning || appState.installing || appState.launching) return;
@@ -376,7 +392,7 @@
       <svg viewBox="0 0 24 24" width="14" height="14">
         <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" />
       </svg>
-      Perbarui Patch ID
+      Periksa Pembaruan Patch ID
     </button>
 
     <button class="rp-dropdown__item" id="menuCheckUpdate" onclick={handleCheckLauncherUpdate} disabled={appState.isOperationBlocked('launcher-update')} type="button">
@@ -416,7 +432,7 @@
 
     <div class="rp-dropdown__sep"></div>
 
-    <button class="rp-dropdown__item rp-dropdown__item--danger" id="menuUninstall" onclick={promptUninstall} disabled={appState.isOperationBlocked('uninstall')} type="button">
+    <button class="rp-dropdown__item rp-dropdown__item--danger" id="menuUninstall" onclick={promptUninstall} disabled={!appState.gamePath || appState.isOperationBlocked('uninstall')} type="button">
       <svg viewBox="0 0 24 24" width="14" height="14">
         <path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
       </svg>
@@ -474,7 +490,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div id="confirmModal" class="modal-backdrop" onclick={handleCancelUninstall}>
-    <div class="modal-box" onclick={(e) => e.stopPropagation()}>
+    <div class="modal-box" tabindex="-1" bind:this={uninstallConfirmElement} onclick={(e) => e.stopPropagation()}>
       <div class="modal-title">
         <svg viewBox="0 0 24 24" width="18" height="18" style="flex-shrink:0"><path fill="rgb(var(--gold-deep-rgb))" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
         <span>Konfirmasi Hapus Patch</span>

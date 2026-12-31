@@ -285,7 +285,8 @@ fn invalid_generated_hide_uid_pak_leaves_existing_installation_byte_for_byte_unc
     let source_hash = downloader::compute_sha256(&hide_source).unwrap();
     let derived_cache = game.join("derived-cache");
     let invalid_derived =
-        patch_asset::prepare_hide_uid_pak(&hide_source, &source_hash, &derived_cache).unwrap();
+        patch_asset::prepare_hide_uid_pak(&hide_source, &source_hash, &derived_cache, false)
+            .unwrap();
     fs::write(&invalid_derived, b"not a valid V12 pak").unwrap();
 
     installer::install_patch_transaction(&game, InstallMethod::ResourceMount, &valid_source, None)

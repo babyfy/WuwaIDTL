@@ -47,6 +47,13 @@
 
   let themeDisabled = $derived(appState.launching || appState.gameRunning);
 
+  let qualityDisabled = $derived(
+    appState.gameRunning ||
+      appState.isOperationBlocked('folder') ||
+      appState.isOperationBlocked('method-switch') ||
+      appState.isOperationBlocked('install'),
+  );
+
   function errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
   }
@@ -68,11 +75,16 @@
   }
 
   async function handleDx11Change(event: Event) {
-    appState.config.dx11 = (event.currentTarget as HTMLInputElement).checked;
+    const checkbox = event.currentTarget as HTMLInputElement;
+    const previous = appState.config.dx11;
+    appState.config.dx11 = checkbox.checked;
     try {
       await appState.saveConfig();
       appState.setStatus('Mode DX11 diperbarui.');
     } catch (error) {
+      // Revert so a failed save cannot be persisted by the next saveConfig().
+      appState.config.dx11 = previous;
+      checkbox.checked = !!previous;
       appState.setStatus('Mode DX11 tidak dapat disimpan.', errorMessage(error));
     }
   }
@@ -111,7 +123,7 @@
   });
 
   async function selectQualityLevel(level: QualityLevel) {
-    if (themeDisabled) return;
+    if (qualityDisabled) return;
     if (appState.config.qualityLevel === level) return;
     try {
       await appState.setQualityLevel(level);
@@ -119,6 +131,26 @@
     } catch (error) {
       appState.setStatus('Level kualitas tidak dapat disimpan.', errorMessage(error));
     }
+  }
+
+  // Every commit writes config to disk and triggers a patch-status scan, so
+  // typing a UID must not commit per keystroke. Commit on debounce or blur.
+  let uidCommitTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function scheduleUidCommit(value: string) {
+    clearTimeout(uidCommitTimer);
+    uidCommitTimer = setTimeout(() => {
+      uidCommitTimer = undefined;
+      applyUidSelection('custom', value);
+    }, 300);
+  }
+
+  function commitUidInput(event: Event) {
+    clearTimeout(uidCommitTimer);
+    uidCommitTimer = undefined;
+    const input = event.currentTarget as HTMLInputElement;
+    if (!isValidUidText(input.value)) return;
+    applyUidSelection('custom', input.value);
   }
 
   function handleCustomUidInput(event: Event) {
@@ -130,12 +162,29 @@
       );
       return;
     }
-    applyUidSelection('custom', input.value);
+    scheduleUidCommit(input.value);
   }
 
   function handleKeydown(event: KeyboardEvent) {
     if (open && event.key === 'Escape') onclose?.();
   }
+
+  let overlayElement: HTMLElement | undefined = $state();
+  let previousFocus: HTMLElement | null = null;
+
+  // Keyboard users must not land behind the scrim: focus the dialog on open
+  // and hand focus back to the trigger on close.
+  $effect(() => {
+    if (open) {
+      previousFocus = document.activeElement as HTMLElement | null;
+      queueMicrotask(() => {
+        if (open) overlayElement?.focus();
+      });
+    } else if (previousFocus) {
+      previousFocus.focus();
+      previousFocus = null;
+    }
+  });
 
   function handleBackdropClick(event: MouseEvent) {
     if (event.target === event.currentTarget) onclose?.();
@@ -153,6 +202,7 @@
     tabindex="-1"
     aria-modal="true"
     aria-labelledby="settingsTitle"
+    bind:this={overlayElement}
     onclick={handleBackdropClick}
   >
     <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -202,7 +252,7 @@
               class="uid-mode-card"
               class:active={appState.config.qualityLevel === 'auto'}
               aria-pressed={appState.config.qualityLevel === 'auto'}
-              disabled={themeDisabled}
+              disabled={qualityDisabled}
               onclick={() => selectQualityLevel('auto')}
               type="button"
             >
@@ -217,7 +267,7 @@
                 class="uid-mode-card"
                 class:active={appState.config.qualityLevel === level}
                 aria-pressed={appState.config.qualityLevel === level}
-                disabled={themeDisabled}
+                disabled={qualityDisabled}
                 onclick={() => selectQualityLevel(level)}
                 type="button"
               >
@@ -277,6 +327,7 @@
                   placeholder={'ID Pengguna: {0}'}
                   disabled={uidDisabled}
                   oninput={handleCustomUidInput}
+                  onchange={commitUidInput}
                 />
               </div>
             </div>

@@ -372,3 +372,17 @@ body.game-runtime-readonly a {
         transition-duration: 0.001ms !important;
     }
 }
+
+/* Windows High Contrast: the UI leans on opacity and gradients, which the
+   forced-colors palette flattens into invisible affordances. Give primary
+   controls their system border back and stop dimming disabled items to a
+   color the theme already replaces. */
+@media (forced-colors: active) {
+    button:not(:disabled) {
+        border: 1px solid ButtonText;
+    }
+    button:disabled {
+        opacity: 1;
+        color: GrayText;
+    }
+}

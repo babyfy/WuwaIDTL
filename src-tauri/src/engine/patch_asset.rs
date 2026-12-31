@@ -418,8 +418,15 @@ pub fn prepare_hide_uid_pak(
     source_pak: &Path,
     source_hash: &str,
     cache_dir: &Path,
+    verified_source: bool,
 ) -> Result<PathBuf, String> {
-    prepare_hide_uid_pak_with_version(source_pak, source_hash, cache_dir, HIDE_UID_PATCH_VERSION)
+    prepare_hide_uid_pak_with_version(
+        source_pak,
+        source_hash,
+        cache_dir,
+        HIDE_UID_PATCH_VERSION,
+        verified_source,
+    )
 }
 
 pub fn prepare_custom_uid_pak(
@@ -427,6 +434,7 @@ pub fn prepare_custom_uid_pak(
     source_hash: &str,
     cache_dir: &Path,
     uid_text: &str,
+    verified_source: bool,
 ) -> Result<PathBuf, String> {
     let variant = PatchVariant::from_uid_selection("custom", uid_text)?;
     prepare_uid_pak_with_version(
@@ -439,6 +447,7 @@ pub fn prepare_custom_uid_pak(
             uid_text
         },
         &variant.cache_version(),
+        verified_source,
     )
 }
 
@@ -447,6 +456,7 @@ pub(crate) fn prepare_hide_uid_pak_with_version(
     source_hash: &str,
     cache_dir: &Path,
     patch_version: &str,
+    verified_source: bool,
 ) -> Result<PathBuf, String> {
     prepare_uid_pak_with_version(
         source_pak,
@@ -454,6 +464,7 @@ pub(crate) fn prepare_hide_uid_pak_with_version(
         cache_dir,
         HIDE_UID_REPLACEMENT,
         patch_version,
+        verified_source,
     )
 }
 
@@ -463,6 +474,7 @@ fn prepare_uid_pak_with_version(
     cache_dir: &Path,
     replacement: &str,
     patch_version: &str,
+    verified_source: bool,
 ) -> Result<PathBuf, String> {
     validate_uid_text(replacement)?;
     if !valid_patch_version(patch_version) {
@@ -473,7 +485,11 @@ fn prepare_uid_pak_with_version(
             "hide_uid_source_checksum_invalid: checksum PAK normal tidak valid".to_string(),
         );
     }
-    if !source_pak.is_file() || !downloader::verify_sha256(source_pak, source_hash).unwrap_or(false)
+    // Callers that just verified the source against `source_hash` pass
+    // `verified_source` so the up-to-128 MB PAK is not hashed a second time.
+    if !source_pak.is_file()
+        || (!verified_source
+            && !downloader::verify_sha256(source_pak, source_hash).unwrap_or(false))
     {
         return Err(
             "hide_uid_source_checksum_mismatch: PAK normal tidak cocok dengan manifest".to_string(),
@@ -675,10 +691,12 @@ mod tests {
         let cache = temp.path().join("cache");
         let actual_hash = downloader::compute_sha256(&source).unwrap();
 
-        assert!(prepare_hide_uid_pak(&source, &"0".repeat(64), &cache)
-            .unwrap_err()
-            .contains("hide_uid_source_checksum_mismatch"));
-        assert!(prepare_hide_uid_pak(&source, &actual_hash, &cache)
+        assert!(
+            prepare_hide_uid_pak(&source, &"0".repeat(64), &cache, false)
+                .unwrap_err()
+                .contains("hide_uid_source_checksum_mismatch")
+        );
+        assert!(prepare_hide_uid_pak(&source, &actual_hash, &cache, false)
             .unwrap_err()
             .contains("repak_read_v12"));
     }
@@ -700,7 +718,7 @@ mod tests {
         create_source_pak(&source);
         let source_hash = downloader::compute_sha256(&source).unwrap();
 
-        let generated = prepare_hide_uid_pak(&source, &source_hash, &cache).unwrap();
+        let generated = prepare_hide_uid_pak(&source, &source_hash, &cache, false).unwrap();
         assert!(installer::validate_pak_file(&generated).unwrap());
         let unpacked = temp.path().join("verified");
         repak_tools::unpack_v12(&generated, &unpacked).unwrap();
@@ -716,19 +734,19 @@ mod tests {
             assert_eq!(content, HIDE_UID_REPLACEMENT);
         }
 
-        let second = prepare_hide_uid_pak(&source, &source_hash, &cache).unwrap();
+        let second = prepare_hide_uid_pak(&source, &source_hash, &cache, false).unwrap();
         assert_eq!(generated, second);
         assert!(cached_derived_pak_is_valid(&second));
 
         create_source_pak_with_unrelated(&source, "changed source bytes");
         let changed_hash = downloader::compute_sha256(&source).unwrap();
         assert_ne!(source_hash, changed_hash);
-        let regenerated = prepare_hide_uid_pak(&source, &changed_hash, &cache).unwrap();
+        let regenerated = prepare_hide_uid_pak(&source, &changed_hash, &cache, false).unwrap();
         assert_ne!(generated, regenerated);
         assert!(cached_derived_pak_is_valid(&regenerated));
 
         let new_algorithm =
-            prepare_hide_uid_pak_with_version(&source, &changed_hash, &cache, "hide_uid_v3")
+            prepare_hide_uid_pak_with_version(&source, &changed_hash, &cache, "hide_uid_v3", false)
                 .unwrap();
         assert_ne!(regenerated, new_algorithm);
         assert!(installer::validate_pak_file(&new_algorithm).unwrap());
@@ -743,7 +761,8 @@ mod tests {
         create_source_pak(&source);
         let source_hash = downloader::compute_sha256(&source).unwrap();
 
-        let generated = prepare_custom_uid_pak(&source, &source_hash, &cache, uid_text).unwrap();
+        let generated =
+            prepare_custom_uid_pak(&source, &source_hash, &cache, uid_text, false).unwrap();
         let unpacked = temp.path().join("verified-custom");
         repak_tools::unpack_v12(&generated, &unpacked).unwrap();
         let connection = Connection::open(unpacked.join(UID_DATABASE_RELATIVE_PATH)).unwrap();
@@ -758,12 +777,14 @@ mod tests {
             assert_eq!(content, uid_text);
         }
 
-        let second = prepare_custom_uid_pak(&source, &source_hash, &cache, uid_text).unwrap();
+        let second =
+            prepare_custom_uid_pak(&source, &source_hash, &cache, uid_text, false).unwrap();
         assert_eq!(generated, second);
-        let other = prepare_custom_uid_pak(&source, &source_hash, &cache, "Nozomi").unwrap();
+        let other = prepare_custom_uid_pak(&source, &source_hash, &cache, "Nozomi", false).unwrap();
         assert_ne!(generated, other);
 
-        let hidden = prepare_custom_uid_pak(&source, &source_hash, &cache, "\u{FEFF}").unwrap();
+        let hidden =
+            prepare_custom_uid_pak(&source, &source_hash, &cache, "\u{FEFF}", false).unwrap();
         let hidden_unpacked = temp.path().join("verified-hidden");
         repak_tools::unpack_v12(&hidden, &hidden_unpacked).unwrap();
         let hidden_connection =
@@ -805,13 +826,14 @@ mod tests {
         fs::create_dir_all(&cache).unwrap();
         fs::copy(&source, cache.join(NORMAL_PAK_FILE_NAME)).unwrap();
 
-        let first = prepare_hide_uid_pak_with_version(&source, &source_hash, &cache, "hide_uid_v2")
-            .unwrap();
+        let first =
+            prepare_hide_uid_pak_with_version(&source, &source_hash, &cache, "hide_uid_v2", false)
+                .unwrap();
         let first_hash = derived_hash_path(&first);
         assert!(first.is_file() && first_hash.is_file());
 
         let second =
-            prepare_hide_uid_pak_with_version(&source, &source_hash, &cache, "hide_uid_v3")
+            prepare_hide_uid_pak_with_version(&source, &source_hash, &cache, "hide_uid_v3", false)
                 .unwrap();
         assert!(second.is_file() && derived_hash_path(&second).is_file());
         assert!(cached_derived_pak_is_valid(&second));

@@ -89,6 +89,7 @@ export interface LauncherConfig {
   uidText: string;
   bgmVolume: number;
   bgmEnabled: boolean;
+  bgmMuted: boolean;
   themePreference: ThemePreference;
 }
 
@@ -136,6 +137,7 @@ export const DEFAULT_LAUNCHER_CONFIG: LauncherConfig = {
   bgmVolume: 0.35,
   themePreference: "auto",
   bgmEnabled: true,
+  bgmMuted: false,
 };
 
 export interface SettingsLoadResult {
@@ -205,6 +207,7 @@ export function normalizeLauncherConfig(raw: unknown): NormalizedConfigResult {
   for (const [key, fallback] of [
     ["dx11", config.dx11],
     ["bgmEnabled", config.bgmEnabled],
+    ["bgmMuted", config.bgmMuted],
   ] as const) {
     if (typeof value[key] === "boolean") config[key] = value[key] as boolean;
     else if (key in value) {

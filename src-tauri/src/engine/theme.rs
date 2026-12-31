@@ -105,6 +105,11 @@ pub struct CachedTheme {
     /// rejected if the file turns up anyway.
     pub css_sha256: Option<String>,
     pub background_sha256: Option<String>,
+    /// The manifest's `update_date` at cache time. Every previously published
+    /// signed manifest stays valid forever, so this is the only freshness
+    /// signal `sync_theme` can compare against to refuse a rollback.
+    #[serde(default)]
+    pub update_date: Option<String>,
 }
 
 /// A cached theme together with the stylesheet the digest check just read.
@@ -471,10 +476,26 @@ pub async fn sync_theme(
     cache_dir: &Path,
     theme: &ThemeDefinition,
     key_id: &str,
+    update_date: Option<&str>,
 ) -> Result<(), String> {
     validate_theme_definition(theme)?;
     std::fs::create_dir_all(cache_dir)
         .map_err(|error| format!("Gagal membuat folder cache tema: {error}"))?;
+
+    // Anti-rollback: a previously published signed manifest is valid forever,
+    // so the only way to tell a re-served old manifest from a new one is the
+    // `update_date` the cached theme recorded. Refuse to go back in time.
+    // ponytail: same-format RFC3339 strings compared lexically; if the
+    // manifest's date format ever changes, parse it for real here.
+    let incoming_date = update_date.map(str::trim).filter(|value| !value.is_empty());
+    let cached_date = cached_update_date(cache_dir);
+    if let (Some(incoming), Some(cached)) = (incoming_date, cached_date.as_deref()) {
+        if cached > incoming {
+            return Err(format!(
+                "Tema ditolak: manifest lebih lama dari cache ({incoming} < {cached})"
+            ));
+        }
+    }
 
     match &theme.theme_css {
         Some(entry) => {
@@ -503,8 +524,17 @@ pub async fn sync_theme(
             tokens: theme.tokens.clone(),
             css_sha256: theme.theme_css.as_ref().map(|entry| entry.sha256.clone()),
             background_sha256: theme.background.as_ref().map(|entry| entry.sha256.clone()),
+            update_date: incoming_date.map(str::to_string),
         },
     )
+}
+
+/// The `update_date` the current theme cache recorded, if a cache exists and
+/// still parses. A cache that fails to parse is about to be replaced anyway.
+fn cached_update_date(cache_dir: &Path) -> Option<String> {
+    let data = std::fs::read_to_string(theme_cache_path(cache_dir)).ok()?;
+    let cached: CachedTheme = serde_json::from_str(&data).ok()?;
+    cached.update_date
 }
 
 async fn fetch_theme_asset(
@@ -639,6 +669,7 @@ mod tests {
             tokens: BTreeMap::from([("--gold-rgb".to_string(), "1 2 3".to_string())]),
             css_sha256: css.map(digest),
             background_sha256: background.map(digest),
+            update_date: None,
         }
     }
 

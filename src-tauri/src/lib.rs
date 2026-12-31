@@ -1625,7 +1625,14 @@ async fn sync_manifest_media_and_theme<R: Runtime>(
             };
             match &verified_key {
                 Ok(key_id) => {
-                    sync_remote_theme(cache_dir, theme.as_ref(), key_id, app_handle).await;
+                    sync_remote_theme(
+                        cache_dir,
+                        theme.as_ref(),
+                        key_id,
+                        manifest.update_date.as_deref(),
+                        app_handle,
+                    )
+                    .await;
                 }
                 Err(error) => {
                     log::warn!("Manifest theme ditolak: {error}");
@@ -1659,6 +1666,7 @@ async fn sync_remote_theme<R: Runtime>(
     cache_dir: &Path,
     theme: Option<&engine::theme::ThemeDefinition>,
     key_id: &str,
+    update_date: Option<&str>,
     app_handle: &AppHandle<R>,
 ) {
     use engine::theme::ThemeAction;
@@ -1683,7 +1691,7 @@ async fn sync_remote_theme<R: Runtime>(
             let Some(theme) = theme else {
                 return;
             };
-            match engine::theme::sync_theme(cache_dir, theme, key_id).await {
+            match engine::theme::sync_theme(cache_dir, theme, key_id, update_date).await {
                 Ok(()) => {
                     log::info!("Tema aktif diperbarui: {}", theme.id);
                     emit_theme_payload(cache_dir, app_handle, "signed");
@@ -2239,10 +2247,12 @@ fn prepare_cached_patch_asset(
     expected_hash: &str,
     cache_dir: &Path,
     variant: engine::patch_asset::PatchVariant,
+    verified_source: bool,
 ) -> Result<PathBuf, String> {
     if expected_hash.len() != 64
         || !expected_hash.bytes().all(|byte| byte.is_ascii_hexdigit())
-        || !engine::downloader::verify_sha256(pak_path, expected_hash).unwrap_or(false)
+        || (!verified_source
+            && !engine::downloader::verify_sha256(pak_path, expected_hash).unwrap_or(false))
     {
         return Err("Integritas PAK normal gagal diverifikasi.".to_string());
     }
@@ -2252,7 +2262,7 @@ fn prepare_cached_patch_asset(
     match variant {
         engine::patch_asset::PatchVariant::Normal => Ok(pak_path.to_path_buf()),
         engine::patch_asset::PatchVariant::HideUid => {
-            engine::patch_asset::prepare_hide_uid_pak(pak_path, expected_hash, cache_dir)
+            engine::patch_asset::prepare_hide_uid_pak(pak_path, expected_hash, cache_dir, true)
         }
         engine::patch_asset::PatchVariant::Custom(uid_text) => {
             engine::patch_asset::prepare_custom_uid_pak(
@@ -2260,6 +2270,7 @@ fn prepare_cached_patch_asset(
                 expected_hash,
                 cache_dir,
                 &uid_text,
+                true,
             )
         }
     }
@@ -2294,7 +2305,15 @@ async fn prepare_patch_asset<R: Runtime>(
 
     let cache_dir_for_worker = cache_dir.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        prepare_cached_patch_asset(&pak_path, &expected_hash, &cache_dir_for_worker, variant)
+        // ensure_cached_patch_asset just verified the PAK against the same
+        // expected_hash; hashing up to 128 MB again would be redundant.
+        prepare_cached_patch_asset(
+            &pak_path,
+            &expected_hash,
+            &cache_dir_for_worker,
+            variant,
+            true,
+        )
     })
     .await
     .map_err(|error| format!("Pembuatan PAK patch dibatalkan: {error}"))?
@@ -2516,12 +2535,21 @@ fn start_installation<R: Runtime>(
         let install_game_path = p.to_path_buf();
         let install_pak_source = cache_pak.clone();
         let install_loader_source = loader_cache.clone();
+        let install_expected_executable = expected_executable.clone();
         let commit_versions_path = versions_path.clone();
         let commit_patch_version = patch_version.clone();
         let commit_method_name = canonical_method.clone();
         let commit_variant_id = patch_variant_id.clone();
         let commit_loader_sha256 = loader_sha256.clone();
         let installed = tauri::async_runtime::spawn_blocking(move || {
+            // The game may have been started in the gap between the async
+            // check above and this blocking write; re-check at the moment the
+            // transaction starts overwriting files.
+            if let Some(pid) =
+                engine::runtime::find_game_process_id_for_path(Some(&install_expected_executable))
+            {
+                return Err(format!("busy: game sedang berjalan (pid {pid})"));
+            }
             engine::installer::install_patch_transaction_with_commit(
                 &install_game_path,
                 method,
@@ -3542,6 +3570,7 @@ mod tests {
             &hash,
             &cache,
             engine::patch_asset::PatchVariant::Normal,
+            false,
         )
         .unwrap();
 
@@ -3560,6 +3589,7 @@ mod tests {
             expected_hash,
             cache,
             engine::patch_asset::PatchVariant::HideUid,
+            false,
         )
         .unwrap_err();
         assert_eq!(std::fs::read(source).unwrap(), source_before);
@@ -3608,6 +3638,7 @@ mod tests {
             &hash,
             &cache,
             engine::patch_asset::PatchVariant::Custom("Halo Nozomi".to_string()),
+            false,
         )
         .unwrap_err();
 

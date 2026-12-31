@@ -11,6 +11,7 @@ pub const PATCH_SIG_FILE_NAME: &str = "WuWaID_99_P.sig";
 pub const MOUNT_FILE_NAME: &str = "wuwaindonesia.txt";
 pub const OWNER_MARKER_FILE_NAME: &str = ".wuwaid-resource-mount";
 pub const MAX_ROLLBACK_SNAPSHOT_BYTES: u64 = 128 * 1024 * 1024;
+pub const MAX_ROLLBACK_SNAPSHOT_TOTAL_BYTES: u64 = 256 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct ResourceMountPlan {
@@ -185,10 +186,11 @@ pub fn validate_installed_resource_mount(plan: &ResourceMountPlan) -> Result<boo
     if !validate_mount_file(&plan.mount_path)? {
         return Ok(false);
     }
+    let sig_sha1 = compute_sha1(&plan.sig_path)
+        .map_err(|e| format!("Gagal menghitung SHA-1 signature: {}", e))?;
     let expected_mount = mount_content(
         &compute_sha1(&plan.pak_path).map_err(|e| format!("Gagal menghitung SHA-1 PAK: {}", e))?,
-        &compute_sha1(&plan.sig_path)
-            .map_err(|e| format!("Gagal menghitung SHA-1 signature: {}", e))?,
+        &sig_sha1,
     );
     let actual_mount = fs::read_to_string(&plan.mount_path)
         .map_err(|e| format!("Gagal membaca mount file: {}", e))?
@@ -197,12 +199,10 @@ pub fn validate_installed_resource_mount(plan: &ResourceMountPlan) -> Result<boo
         return Ok(false);
     }
 
-    Ok(compute_sha1(&plan.sig_path)
-        .map_err(|e| format!("Gagal menghitung SHA-1 signature: {}", e))?
-        .eq_ignore_ascii_case(
-            &compute_sha1(&plan.source_signature_path)
-                .map_err(|e| format!("Gagal menghitung SHA-1 signature resmi: {}", e))?,
-        ))
+    Ok(sig_sha1.eq_ignore_ascii_case(
+        &compute_sha1(&plan.source_signature_path)
+            .map_err(|e| format!("Gagal menghitung SHA-1 signature resmi: {}", e))?,
+    ))
 }
 
 pub fn loader_pak_path(game_path: &Path) -> PathBuf {
@@ -486,6 +486,9 @@ enum FileSnapshotState {
 
 fn snapshot_files(game_path: &Path) -> Result<Vec<FileSnapshot>, String> {
     let mut snapshots = Vec::new();
+    // Multiple resource versions can each carry artifacts up to the per-file
+    // cap, so the transaction also needs a total budget to stay bounded.
+    let mut total_bytes: u64 = 0;
     for path in known_artifact_paths(game_path) {
         let state = match fs::symlink_metadata(&path) {
             Ok(metadata) if !metadata.file_type().is_file() => FileSnapshotState::NonFile,
@@ -496,6 +499,13 @@ fn snapshot_files(game_path: &Path) -> Result<Vec<FileSnapshot>, String> {
                         path,
                         metadata.len(),
                         MAX_ROLLBACK_SNAPSHOT_BYTES
+                    ));
+                }
+                total_bytes += metadata.len();
+                if total_bytes > MAX_ROLLBACK_SNAPSHOT_TOTAL_BYTES {
+                    return Err(format!(
+                        "rollback_snapshot_total_too_large: {} bytes exceeds {}",
+                        total_bytes, MAX_ROLLBACK_SNAPSHOT_TOTAL_BYTES
                     ));
                 }
                 FileSnapshotState::Readable(
@@ -730,7 +740,6 @@ where
 
 pub fn cleanup_owned_artifacts(game_path: &Path) -> Result<CleanupReport, String> {
     validate_canonical_paths(game_path)?;
-    let _snapshot = snapshot_files(game_path)?;
     cleanup_owned_artifacts_except(game_path, None)
 }
 

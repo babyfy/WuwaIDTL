@@ -53,6 +53,45 @@
     if (!open) isUpdating = false;
   });
 
+  // The restart delay belongs to the backend; measure the ceiling from the
+  // first tick seen instead of hardcoding its constant on this side.
+  let restartCountdownStart = $state<number | null>(null);
+
+  $effect(() => {
+    if (restartCountdown === null) {
+      restartCountdownStart = null;
+      return;
+    }
+    if (restartCountdownStart === null || restartCountdown > restartCountdownStart) {
+      restartCountdownStart = restartCountdown;
+    }
+  });
+
+  let restartProgress = $derived(
+    restartCountdown !== null && restartCountdownStart
+      ? Math.max(
+          0,
+          Math.min(100, ((restartCountdownStart - restartCountdown) / restartCountdownStart) * 100),
+        )
+      : 0,
+  );
+
+  let modalElement: HTMLElement | undefined = $state();
+
+  // Focus the dialog when it opens and let Escape dismiss it (dismiss itself
+  // refuses while an update or countdown is in flight).
+  $effect(() => {
+    if (!open) return;
+    queueMicrotask(() => {
+      if (open) modalElement?.focus();
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismiss();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   async function startUpdate() {
     if (isUpdating || !version) return;
     isUpdating = true;
@@ -74,7 +113,7 @@
 
 {#if open}
   <div class="lu-overlay" role="presentation">
-    <div class="lu-modal" id="luModal" role="dialog" aria-modal="true" aria-labelledby="luModalTitle">
+    <div class="lu-modal" id="luModal" role="dialog" aria-modal="true" aria-labelledby="luModalTitle" tabindex="-1" bind:this={modalElement}>
       <div class="lu-modal__icon">
         <svg viewBox="0 0 24 24" width="36" height="36">
           <path fill="currentColor" d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z" />
@@ -111,7 +150,7 @@
         <div class="lu-pbar" role="status" aria-live="assertive">
           <div class="lu-pbar__text">{restartCountdown} detik</div>
           <div class="lu-pbar__track">
-            <div class="lu-pbar__fill" style="width: {Math.max(0, Math.min(100, ((12 - restartCountdown) / 12) * 100))}%"></div>
+            <div class="lu-pbar__fill" style="width: {restartProgress}%"></div>
           </div>
           <div class="lu-pbar__sub">Update selesai diunduh. Launcher akan tertutup otomatis dan dibuka ulang.</div>
         </div>

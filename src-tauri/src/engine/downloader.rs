@@ -342,7 +342,12 @@ where
                 // The bytes were already on disk when this process started, so
                 // there is no in-flight hasher to carry forward: this promotion
                 // is the one place a complete file is read back to be hashed.
-                let sha256 = compute_sha256(&partial_path)
+                // The file can reach MAX_DOWNLOAD_BYTES, so hash it on the
+                // blocking pool instead of pinning an async worker.
+                let hash_path = partial_path.to_path_buf();
+                let sha256 = tokio::task::spawn_blocking(move || compute_sha256(&hash_path))
+                    .await
+                    .map_err(|error| format!("Gagal menghitung checksum download: {error}"))?
                     .map_err(|error| format!("Gagal menghitung checksum download: {error}"))?;
                 promote_download(&partial_path, dest_path).await?;
                 let _ = remove_file_if_exists(&metadata_path).await;
@@ -571,16 +576,29 @@ where
     };
 
     // The hasher sees every byte of the file, not just this attempt's: a resume
-    // starts from what is already on disk.
+    // starts from what is already on disk. The skipped prefix can reach
+    // MAX_DOWNLOAD_BYTES, so hashing it must not pin the async worker.
     let mut hasher = Sha256::new();
     if write_offset > 0 {
-        hash_downloaded_prefix(partial_path, write_offset, &mut hasher).map_err(|error| {
+        let prefix_path = partial_path.to_path_buf();
+        hasher = tokio::task::spawn_blocking(move || -> Result<Sha256, DownloadAttemptError> {
+            hash_downloaded_prefix(&prefix_path, write_offset, &mut hasher).map_err(|error| {
+                DownloadAttemptError::new(
+                    format!("Failed to hash partial download: {error}"),
+                    false,
+                    true,
+                )
+            })?;
+            Ok(hasher)
+        })
+        .await
+        .map_err(|error| {
             DownloadAttemptError::new(
                 format!("Failed to hash partial download: {error}"),
                 false,
                 true,
             )
-        })?;
+        })??;
     }
 
     let start_time = Instant::now();

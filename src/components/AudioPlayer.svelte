@@ -46,6 +46,15 @@
       volumeState = syncSavedVolume(volumeState, configuredVolume);
       volumePercent = configuredVolume;
     }
+    if (appState.config.bgmMuted !== undefined && !volumePointerActive) {
+      // Mute should survive a restart, so the saved flag wins over whatever
+      // the in-memory volume state started with.
+      const configuredMuted = appState.config.bgmMuted === true;
+      if (volumeView(volumeState).muted !== configuredMuted) {
+        volumeState = setVolumeMuted(volumeState, configuredMuted);
+      }
+      isMuted = configuredMuted;
+    }
     if (appState.config.bgmEnabled !== undefined) {
       userWantsPlayback = appState.config.bgmEnabled;
     }
@@ -157,6 +166,9 @@
   function toggleMute() {
     if (!audioElement) return;
     applyVolumeState(setVolumeMuted(volumeState, !isMuted));
+    // Persist the mute flag so it survives a restart.
+    appState.config.bgmMuted = isMuted;
+    void persistAudioConfig();
     if (!isMuted && volumePercent === 0) {
       applyVolumeState(syncSavedVolume(volumeState, 35));
       appState.config.bgmVolume = 0.35;

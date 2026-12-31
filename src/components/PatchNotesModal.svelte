@@ -10,6 +10,22 @@
 
   let { note, onclose }: Props = $props();
 
+  let modalElement: HTMLDialogElement | undefined = $state();
+
+  // Keyboard users must be able to dismiss the notes: focus the dialog when it
+  // opens and close it on Escape.
+  $effect(() => {
+    if (!note) return;
+    queueMicrotask(() => {
+      if (note) modalElement?.focus();
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onclose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   let parsedHtml = $derived.by(() => {
     const fallback = '<p>Catatan rilis belum tersedia. Launcher berhasil diperbarui.</p>';
     if (!note?.body) return fallback;
@@ -25,7 +41,7 @@
 
 {#if note}
   <div class="patch-notes-overlay" role="presentation">
-    <dialog open class="patch-notes-modal" aria-modal="true" aria-labelledby="patch-notes-title">
+    <dialog open class="patch-notes-modal" tabindex="-1" bind:this={modalElement} aria-modal="true" aria-labelledby="patch-notes-title">
       <div class="patch-notes-modal__head">
         <div>
           <p class="patch-notes-modal__eyebrow">WHAT'S NEW</p>

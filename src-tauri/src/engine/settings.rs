@@ -20,6 +20,7 @@ pub struct LauncherSettings {
     pub uid_text: String,
     pub bgm_volume: f64,
     pub bgm_enabled: bool,
+    pub bgm_muted: bool,
     pub theme_preference: String,
 }
 
@@ -34,6 +35,7 @@ impl Default for LauncherSettings {
             uid_text: String::new(),
             bgm_volume: 0.35,
             bgm_enabled: true,
+            bgm_muted: false,
             theme_preference: THEME_PREFERENCE_AUTO.to_string(),
         }
     }
@@ -255,6 +257,13 @@ pub fn normalize_settings_json(raw: &str) -> SettingsLoadResult {
         object,
         "bgmEnabled",
         &mut settings.bgm_enabled,
+        &mut diagnostics,
+        &mut repaired,
+    );
+    read_bool(
+        object,
+        "bgmMuted",
+        &mut settings.bgm_muted,
         &mut diagnostics,
         &mut repaired,
     );

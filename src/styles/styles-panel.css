@@ -790,9 +790,14 @@
     opacity: 0;
     transform: translateY(8px) scale(0.96);
     pointer-events: none;
+    /* Closed menus must not be reachable by Tab; `visibility` removes them
+       from the focus order while `pointer-events` alone does not. The delayed
+       visibility transition keeps the 200ms fade-out. */
+    visibility: hidden;
     transition:
         opacity 200ms var(--ease),
-        transform 200ms var(--ease-bounce);
+        transform 200ms var(--ease-bounce),
+        visibility 0s linear 200ms;
     z-index: 200;
     clip-path: polygon(
         0 0,
@@ -810,6 +815,11 @@
     opacity: 1;
     transform: translateY(0) scale(1);
     pointer-events: auto;
+    visibility: visible;
+    transition:
+        opacity 200ms var(--ease),
+        transform 200ms var(--ease-bounce),
+        visibility 0s;
 }
 .rp-dropdown__item {
     width: 100%;

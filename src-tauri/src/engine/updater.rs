@@ -19,6 +19,9 @@ pub const MAX_UPDATE_ZIP_COMPRESSED_BYTES: u64 = 128 * 1024 * 1024;
 pub const MAX_UPDATE_ZIP_EXPANDED_BYTES: u64 = 256 * 1024 * 1024;
 pub const MAX_UPDATE_ZIP_FILE_BYTES: u64 = 128 * 1024 * 1024;
 pub const MAX_UPDATE_ZIP_ENTRIES: usize = 64;
+/// Staging only ever consumes the release executable, so every other entry
+/// type is rejected before extraction writes it to disk.
+pub const ALLOWED_UPDATE_ZIP_EXTENSIONS: &[&str] = &["exe", "txt", "md", "json", "sig"];
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ReleaseInfo {
@@ -147,6 +150,7 @@ pub fn validate_update_archive(zip_data: &[u8], expected_executable: &str) -> Re
         .map_err(|error| format!("Invalid ZIP archive: {error}"))?;
     validate_archive_limits(&mut archive)?;
     let mut found_expected = false;
+    let mut expected_name_count = 0usize;
     let mut names = HashSet::new();
     for index in 0..archive.len() {
         let file = archive
@@ -158,12 +162,39 @@ pub fn validate_update_archive(zip_data: &[u8], expected_executable: &str) -> Re
         if !names.insert(path.to_path_buf()) {
             return Err(format!("ZIP update memiliki entry duplikat: {path:?}"));
         }
-        if !file.is_dir()
-            && path
-                .extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
-        {
-            if path.file_name().and_then(|name| name.to_str()) == Some(expected_executable) {
+        if file.is_dir() {
+            continue;
+        }
+        let Some(extension) = path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .map(str::to_ascii_lowercase)
+        else {
+            return Err(format!(
+                "ZIP update memuat entry tanpa ekstensi: {:?}",
+                path
+            ));
+        };
+        if !ALLOWED_UPDATE_ZIP_EXTENSIONS.contains(&extension.as_str()) {
+            return Err(format!(
+                "ZIP update memuat tipe file tak diizinkan: {:?}",
+                path
+            ));
+        }
+        if extension == "exe" {
+            let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+                return Err(format!("ZIP memuat executable tanpa nama: {:?}", path));
+            };
+            if name.eq_ignore_ascii_case(expected_executable) {
+                // Extraction flattens every release exe to the same staging
+                // name, so a second entry would silently overwrite the first.
+                expected_name_count += 1;
+                if expected_name_count > 1 {
+                    return Err(format!(
+                        "ZIP memuat lebih dari satu entry {}.",
+                        expected_executable
+                    ));
+                }
                 found_expected = true;
             } else {
                 return Err(format!("ZIP memuat executable tak dikenal: {:?}", path));
@@ -714,7 +745,9 @@ pub fn parse_version(tag: &str) -> Vec<u32> {
     let clean = tag.trim_start_matches('v').trim();
     clean
         .split('.')
-        .filter_map(|p| p.parse::<u32>().ok())
+        // Patch tags look like `3.5.1-id.2`: keep the numeric base of each
+        // segment so `[3,5,1,2]` compares correctly against `[3,5,2,1]`.
+        .filter_map(|p| p.split('-').next().unwrap_or("").parse::<u32>().ok())
         .collect()
 }
 
@@ -987,6 +1020,19 @@ mod tests {
         assert!(!is_newer_version("2.6.1", "2.6.1"));
         assert!(!is_newer_version("2.6.2", "2.6.1"));
         assert!(!is_newer_version("3.0.0", "2.6.1"));
+    }
+
+    #[test]
+    fn patch_tag_comparison_survives_game_version_bumps() {
+        // Game 3.5.1 -> 3.5.2 resets the id counter to 1; the id segment
+        // must not swallow the patch segment like it did before.
+        assert!(is_newer_version("3.5.1-id.2", "3.5.2-id.1"));
+        assert!(!is_newer_version("3.5.2-id.1", "3.5.1-id.2"));
+        assert!(!is_newer_version("3.5.2-id.1", "3.5.1-id.9"));
+        assert!(is_newer_version("3.5.1-id.1", "3.5.1-id.2"));
+        assert!(!is_newer_version("3.5.1-id.2", "3.5.1-id.2"));
+        assert!(!is_newer_version("3.5.1-id.2", "3.5.1"));
+        assert_eq!(parse_version("3.5.1-id.2"), vec![3, 5, 1, 2]);
     }
 
     #[test]

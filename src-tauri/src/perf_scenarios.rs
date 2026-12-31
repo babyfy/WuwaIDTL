@@ -382,6 +382,7 @@ fn startup_theme_cache_read() {
         background_sha256: Some(
             compute_sha256(&temp.path().join(theme::THEME_BACKGROUND_FILE)).unwrap(),
         ),
+        update_date: None,
     };
     std::fs::write(
         temp.path().join("theme-cache.json"),

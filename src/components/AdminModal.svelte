@@ -1,6 +1,22 @@
 <script lang="ts">
   import { appState } from '../lib/launcherState.svelte';
 
+  let modalElement: HTMLElement | undefined = $state();
+
+  // Keyboard users must be able to dismiss the prompt: focus the dialog on
+  // open and close it on Escape.
+  $effect(() => {
+    if (!appState.adminPromptOpen) return;
+    queueMicrotask(() => {
+      if (appState.adminPromptOpen) modalElement?.focus();
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') appState.closeAdminPrompt();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   async function restartAsAdmin() {
     appState.closeAdminPrompt();
     try {
@@ -15,7 +31,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div id="adminModal" class="modal-backdrop" onclick={() => appState.closeAdminPrompt()}>
-    <div class="modal-box admin-modal" onclick={(event) => event.stopPropagation()}>
+    <div class="modal-box admin-modal" tabindex="-1" bind:this={modalElement} onclick={(event) => event.stopPropagation()}>
       <div class="admin-modal__header">
         <div class="admin-modal__shield">
           <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4l5 2.18V11c0 3.5-2.33 6.79-5 7.93C9.33 17.79 7 14.5 7 11V7.18L12 5z" /></svg>
