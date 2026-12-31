@@ -1,0 +1,80 @@
+[package]
+name = "wuwaid-launcher"
+version = "2.11.3"
+description = "Launcher & Patch Installer Bahasa Indonesia untuk Wuthering Waves"
+authors = ["WuwaID Team"]
+license = "GPL-3.0"
+edition = "2021"
+
+[lib]
+name = "wuwaid_launcher_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "wuwaid-launcher"
+path = "src/main.rs"
+test = false
+required-features = ["app"]
+
+[[bin]]
+name = "wut-game-lifecycle-fixture"
+path = "tests/support/wut-game-lifecycle-fixture.rs"
+test = false
+
+[[bin]]
+name = "launcher-state-fixture"
+path = "src/bin/launcher-state-fixture.rs"
+test = false
+required-features = ["frontend-fixture"]
+
+[features]
+app = []
+frontend-fixture = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "image-ico", "custom-protocol", "test"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", features = ["json", "stream"] }
+sha2 = "0.10"
+sha1 = "0.10"
+hex = "0.4"
+ed25519-dalek = "2"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+log = "0.4"
+quick-xml = "0.41.0"
+repak = { git = "https://git.xeondev.com/ReversedRoomsMisc/repak.git", rev = "76cf7c4173340686acd6f6764578a8ffa273d04b", default-features = false, features = ["wuthering-waves", "compression"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.38"
+windows-core = "0.61"
+windows = { version = "0.58", features = [
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+    "Win32_Graphics_Dwm",
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+    "Win32_System_SystemInformation",
+    "Win32_Storage_FileSystem",
+    "Win32_Security",
+    "Win32_System_Registry"
+] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

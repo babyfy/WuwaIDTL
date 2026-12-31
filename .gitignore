@@ -1,0 +1,55 @@
+# Build and output artifacts
+dist/
+src-tauri/target/
+node_modules/
+.frontend-validation-*/
+release-artifacts/
+release-gate-evidence/
+release-gate-fixture/
+real-acceptance-evidence/
+performance-evidence/
+*.exe
+*.zip
+SHA256sums.txt
+
+# Reverse-engineering workspace, local-only. `extracted/` and `krlauncher/` are
+# the official Kuro installer payload (vendor binaries, launcher.exe/uninst.exe),
+# `decompiled/` and `feapp/` are decompiled sources and fetched server manifests,
+# and `tools/` is a vendored ILSpy NuGet package. None of it is project source;
+# the findings derived from it are committed under docs/ instead.
+reverse-engineer/extracted/
+reverse-engineer/krlauncher/
+reverse-engineer/decompiled/
+reverse-engineer/feapp/
+reverse-engineer/tools/
+
+# IDE / Editor
+.vs/
+.vscode/
+
+# Web content signing keys — the public halves live in the binary, the private
+# halves must never be committed.
+scripts/keys/
+*.key.pem
+*.user
+*.suo
+.antigravitycli/
+.commandcode/
+.codegraph/
+.pi-subagents/
+.pi-glla/
+*.lscache
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Agent workspace files
+.memory/
+.session-analysis.jsonl
+CLAUDE.md
+AGENTS.md
+docs/agents/
+.pi/tasks/
+WATCHDOG.yml

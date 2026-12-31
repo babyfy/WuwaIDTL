@@ -1,0 +1,374 @@
+﻿:root {
+    --cursor-custom:
+        url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAQhSURBVEhLtZYNTFNXFMdR8VtEUUARpgvq4oxuqMWJxkRJMNMlGmNM1OgS3AZmExOWaGI2jR9RMbYuavADJ4YZDDo6KRYhWFQsUihFQVE+OxAstS1Yawm0QM/O/42XELOlrZZ/8gt97917/u/ee855+P2Hhr3HkAoGIxj/QQxnhswYwUcHBgZO4r/jmQnMOAYvMSSmCDwmduWyqB1bNiXw70+ZUCZg4JnPTbHCCUFBQfPycrI1V3+/mM7Xi5kZTCAzkvGpKQwReHZhvjKfWNk3ryv5OpaZyQQxoxmM84lEw8irV9LSYQgV5uWURM4K28z3YRrMjGV8ssUIgPP6ZP++PSkDfoLqamtexsREJfKzOUwI4zNTZGX49m2bkru67P0w63N2C6ZNjfUd8fFbD/LzL5jpDLJYLJ0P1hgmTCL5/Fuj0WCD0Tubibq6rILpW/vbPtnJY5d5jIRBMqGERjEfvFJMDg0IGLW25e8mA0xsVgN1mvRk7XgpmDqdTrqWflHO49YwEczkgXlYqdfGSP2pzDJt+aMqGFjNejIZ6uhVcxW1t1RRb49dMNaUqnUzpgVv5LGo1ykMztXr7UUiIP2j8m7fUiGw5VUttekrqblBS/Uv7lPdkztks/y72seVuqavJBIxmaYxXncmsTRmX0m7kIGgpranpH/+kBpqHtCLqnyqLpdTRfEf1FSjFkzb242dyUkJR3jOAmZwMnkksTRmnjkt/Q0BzYZnVPNESdWVuVRdJiedOpNKVWlUrDhFz8oUgmmHxew89OveczxvCQPTiYzHnQmNOzwx8bt9DofTZTbWk1Z9nSrAgwxSF6RS4V/HqeDGAVJk/EzqO+e5dOzk6u8nRY78Ns9dzuBYsFJsr1uhNKZHRy/caTZbemxv2qjk7iV6pLpE95Qy0hZfo4bqu2Rs1vFZ6sn5ziysUlSu4s/KmOjoOI6BF8cq3UoojZCQKRtaW1tNvT1Wup8rowL5ESp/iGN1CYG7u3scr42vzY21jY2lJSXarKxM5ekzp85LpSlHv46L+4ZjiF8Zt8JbBfv7+6+ob6h9Ti4H5WX9QkW5UnL1OeiNpdO+J+n7c7Grlu6aGxmKHruaWcTMZ8QmDzMxY91KLI3FKlWhkIoqxQmyWlrI6ejtTzl6OJWfRTGoPyQIeiuaOhoAMhxbiWPxuDxQGmhZc29kZWbDsLNDaDqUelaWyfdhhraGTMTnCjuCMoCB2G08rkMIgxEsUiY9lio4sYqKCsr53komjEEGet1V/k8wRMCw5KTE/TDTaDR1ERER6/keeie2DSvyahXuhAOfnPRTwk5dRVnblws+28rX4bjHeFzQ3gilMX7z+nVrfvwhfjf/xj9TSCTxU+RzQyQAuj9MsIXYYmSez87tfWEFMBURs3BIJW7dYD5Cfn7/ACZAD46075syAAAAAElFTkSuQmCC")
+        3 3,
+        auto;
+    --cursor-select:
+        url("data:image/png;base64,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")
+        3 3,
+        var(--cursor-custom);
+
+    --bg-deep: rgb(var(--ink-rgb));
+    --bg-panel-solid: rgb(var(--panel-solid-rgb));
+    --bg-hover: rgb(var(--aqua-rgb) / 0.1);
+
+    --glass-border: rgb(var(--line-rgb) / 0.28);
+
+    --accent-gold: rgb(var(--gold-rgb));
+    --accent-peach: rgb(var(--peach-rgb));
+    --accent-orange: rgb(var(--cyan-rgb));
+
+    --text-1: rgb(var(--text-rgb));
+    --text-2: rgb(var(--text-soft-rgb) / 0.72);
+    --text-3: rgb(var(--text-mute-rgb) / 0.78);
+
+    --green: rgb(var(--jade-rgb));
+    --red: rgb(var(--red-rgb));
+    --blue: rgb(var(--aqua-rgb));
+
+    --cream: rgb(var(--text-rgb));
+    --cyan-accent: rgb(var(--cyan-rgb));
+
+    --font-ui: "JetBrains Mono", "Segoe UI", monospace;
+
+    --top-h: 70px;
+    --rp-w: 400px;
+    --edge-gap: 20px;
+    --radius-sm: 0px;
+
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dur: 200ms;
+    --dur-slow: 400ms;
+}
+
+/*
+ * Palette layer — the remote theming contract.
+ *
+ * Every colour in the launcher resolves through one of these `--*-rgb`
+ * triplets, so a theme repaints the whole UI by overriding triplets (and/or the
+ * semantic tokens above) instead of shipping a new launcher build. Alpha tints
+ * stay in the rules as `rgb(var(--x-rgb) / a)`, so one triplet change moves
+ * every shade derived from it.
+ */
+:root {
+    /* Core palette — neutral blue-slate. Deliberately refers to no game's
+       art direction, so it stays correct across every Wuthering Waves version. */
+    --ink-rgb: 14 20 28;
+    --aqua-rgb: 130 170 200;
+    --cyan-rgb: 110 160 210;
+    --jade-rgb: 126 178 142;
+    --text-rgb: 232 238 242;
+    --gold-rgb: 190 200 215;
+    --line-rgb: 175 195 215;
+    --slate-rgb: 100 120 140;
+
+    /* Gradient stops for the accent sweep. */
+    --grad-1-rgb: 200 215 230;
+    --grad-2-rgb: 130 170 200;
+    --grad-3-rgb: 190 200 215;
+
+    /* Ink and surface darks. */
+    --ink-soft-rgb: 14 20 28;
+    --ink-mid-rgb: 11 16 23;
+    --ink-mid-2-rgb: 10 15 21;
+    --ink-deep-rgb: 8 12 17;
+    --ink-deepest-rgb: 5 8 12;
+    --panel-solid-rgb: 20 28 38;
+    --jade-deep-rgb: 74 116 90;
+    --shadow-rgb: 12 14 18;
+    --ink-black-rgb: 16 16 18;
+    --ink-black-2-rgb: 6 6 8;
+    --black-rgb: 0 0 0;
+
+    /* Legacy surfaces — historical drift, kept reachable so themes can override. */
+    --navy-rgb: 18 24 36;
+    --navy-scrim-rgb: 6 9 14;
+    --navy-deep-rgb: 5 9 14;
+
+    /* Accent shades — the launcher carries four, also drift; see docs/theming.md. */
+    --gold-bright-rgb: 205 214 226;
+    --gold-raw-rgb: 168 182 198;
+    --gold-deep-rgb: 196 206 220;
+
+    /* Text and near-whites. */
+    --text-soft-rgb: 240 244 248;
+    --text-mute-rgb: 125 140 156;
+    --white-rgb: 255 255 255;
+    --near-white-rgb: 240 244 248;
+    --near-white-2-rgb: 234 240 246;
+    --near-white-3-rgb: 226 234 242;
+    --warm-white-rgb: 246 246 248;
+    --silver-rgb: 200 206 214;
+
+    /* State colours. */
+    --red-rgb: 232 149 136;
+    --red-strong-rgb: 216 86 74;
+    --red-soft-rgb: 248 113 113;
+    --red-hot-rgb: 255 0 60;
+    --red-deep-rgb: 157 54 55;
+    --green-rgb: 122 202 160;
+    --green-tint-rgb: 200 232 176;
+    --green-tint-2-rgb: 213 240 192;
+    --blue-tint-rgb: 184 208 240;
+    --blue-tint-2-rgb: 200 221 248;
+    --pink-rgb: 255 107 157;
+    --pink-tint-rgb: 216 176 192;
+    --peach-rgb: 217 166 156;
+
+    /* Background image swap point; the bundled general theme owns this value. */
+    --bg-image: url("/images/bg-default.jpg");
+    /* Canvas particle tints — CSS cannot reach <canvas> fills. */
+    --particle-gold-rgb: 196 186 164;
+    --particle-cyan-rgb: 110 160 210;
+}
+
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+html,
+body {
+    cursor: var(--cursor-custom);
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-1);
+    background: var(--bg-deep);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+}
+a {
+    color: inherit;
+    text-decoration: none;
+}
+button {
+    border: none;
+    background: none;
+    cursor: var(--cursor-select);
+    font-family: inherit;
+    color: inherit;
+    outline: none;
+}
+input {
+    font-family: inherit;
+}
+::-webkit-scrollbar {
+    width: 4px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgb(var(--cyan-rgb) / 0.32);
+    border-radius: 0px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--jade-rgb) / 0.62);
+}
+
+.bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: var(--bg-image, url("/images/bg-default.jpg")) center / cover no-repeat;
+    isolation: isolate;
+    transform-origin: center center;
+}
+
+body.game-runtime-readonly input,
+body.game-runtime-readonly select,
+body.game-runtime-readonly
+    button:not(#btnMinimize):not(#btnClose):not(#rnToggle),
+body.game-runtime-readonly a {
+    pointer-events: none !important;
+    opacity: 0.55;
+}
+.bg-layer video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 400ms ease;
+}
+.bg-layer video.visible {
+    opacity: 1;
+}
+
+.app-root.runtime-paused *,
+.app-root.runtime-paused *::before,
+.app-root.runtime-paused *::after {
+    animation-play-state: paused;
+}
+
+.bg-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(
+            ellipse 54% 48% at 52% 51%,
+            rgb(var(--near-white-3-rgb) / 0.1) 0%,
+            transparent 72%
+        ),
+        linear-gradient(
+            90deg,
+            rgb(var(--ink-mid-rgb) / 0.62) 0%,
+            transparent 30%,
+            transparent 70%,
+            rgb(var(--ink-mid-rgb) / 0.7) 100%
+        ),
+        linear-gradient(0deg, rgb(var(--ink-deep-rgb) / 0.72) 0%, transparent 26%),
+        linear-gradient(180deg, rgb(var(--ink-mid-2-rgb) / 0.58) 0%, transparent 25%);
+    pointer-events: none;
+}
+
+.scanlines {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to bottom,
+        transparent 50%,
+        rgb(var(--near-white-2-rgb) / 0.06) 51%,
+        transparent 51%
+    );
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.24;
+}
+
+.scanlines::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--shadow-rgb) / 0.05);
+    opacity: 0;
+    animation: crtFlicker 0.15s infinite;
+    pointer-events: none;
+}
+
+@keyframes crtFlicker {
+    0% {
+        opacity: 0.01;
+    }
+    50% {
+        opacity: 0.03;
+    }
+    100% {
+        opacity: 0.01;
+    }
+}
+
+#particleCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--top-h);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--edge-gap);
+    background: linear-gradient(
+        180deg,
+        rgb(var(--ink-black-2-rgb) / 0.65) 0%,
+        rgb(var(--ink-black-2-rgb) / 0.2) 80%,
+        transparent 100%
+    );
+    cursor: var(--cursor-custom);
+    -webkit-app-region: no-drag;
+}
+
+.top-bar::after {
+    display: none;
+}
+
+.top-bar__left {
+    padding-left: 6px;
+}
+.top-bar__logo {
+    height: 46px;
+    opacity: 0.96;
+    display: flex;
+    align-items: center;
+}
+
+.top-bar__right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+}
+
+.top-bar__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 28px;
+    border-radius: 0px;
+    clip-path: polygon(15% 0, 100% 0%, 85% 100%, 0% 100%);
+    color: rgb(var(--white-rgb) / 0.5);
+    transition:
+        color var(--dur),
+        background var(--dur),
+        box-shadow var(--dur),
+        transform var(--dur);
+}
+.top-bar__btn:hover {
+    color: var(--text-1);
+    background: rgb(var(--gold-raw-rgb) / 0.15);
+    box-shadow: 0 0 12px rgb(var(--gold-raw-rgb) / 0.2);
+    transform: scale(1.08);
+}
+.top-bar__btn--close:hover {
+    color: rgb(var(--white-rgb));
+    background: rgb(var(--red-strong-rgb));
+    box-shadow: 0 0 16px rgb(var(--red-hot-rgb) / 0.4);
+}
+.top-bar__sep {
+    width: 1px;
+    height: 16px;
+    background: linear-gradient(
+        180deg,
+        transparent,
+        rgb(var(--gold-raw-rgb) / 0.3),
+        transparent
+    );
+    margin: 0 4px;
+}
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}

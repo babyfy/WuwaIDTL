@@ -1,0 +1,31 @@
+[[permission]]
+identifier = "app-commands"
+description = "Launcher application commands"
+commands.allow = [
+  "get_app_version",
+  "get_vh_version",
+  "check_and_sync_media",
+  "get_active_theme",
+  "get_vh_release_notes",
+  "get_launcher_release_notes",
+  "check_launcher_update",
+  "open_support",
+  "perform_launcher_update",
+  "check_patch_status",
+  "switch_method",
+  "start_installation",
+  "check_game_folder_write_access",
+  "launch_game",
+  "detect_quality_levels",
+  "force_quit_game",
+  "uninstall",
+  "restart_as_admin",
+  "notify_ui_interactive",
+  "reset_webview_cache",
+  "is_game_running",
+  "browse_game_folder",
+  "save_settings",
+  "load_settings",
+  "minimize_window",
+  "close_window"
+]
